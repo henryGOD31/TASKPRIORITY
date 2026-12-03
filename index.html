@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskPriority · Simulador de procesos</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<aside id="side">
+  <h1>⚙ TaskPriority</h1>
+  <nav>
+    <button data-v="dash" class="on">📊 Panel principal</button>
+    <button data-v="proc">📋 Procesos</button>
+    <button data-v="life">🔄 Ciclo de vida</button>
+    <button data-v="sim">⏱ Simulador CPU</button>
+    <button data-v="edu">📚 Aprender</button>
+  </nav>
+  <small>Instituto CATEC · Cochabamba<br>Simulador educativo</small>
+</aside>
+<main>
+<header><h2 id="title">Panel principal</h2><span>Procesos ficticios: no se consulta ni modifica ningún proceso real de Windows.</span></header>
+
+<section id="v-dash">
+  <div id="cards" class="cards"></div>
+  <div class="panel"><h3>Distribución por estado</h3><div class="dist"><div id="donut"></div><div id="bars"></div></div></div>
+</section>
+
+<section id="v-proc" hidden>
+  <div class="bar">
+    <input id="q" placeholder="Buscar por nombre o PID…">
+    <select id="fs"><option value="">Todos los estados</option></select>
+    <button class="pri" id="bNew">+ Nuevo proceso</button>
+    <button id="bDemo">Demostración (6)</button>
+    <button id="bImg">Procesos de las capturas</button>
+    <button class="dng" id="bReset">Restablecer datos</button>
+  </div>
+  <div class="split">
+    <div class="panel tw"><table id="tbl"><thead><tr>
+      <th data-k="name">Nombre</th><th data-k="type">Tipo</th><th data-k="state">Estado</th><th data-k="pid">PID</th>
+      <th data-k="arrival">Llegada</th><th data-k="burst">Ráfaga CPU</th><th data-k="priority">Prioridad</th><th data-k="memory">Memoria (MB)</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="panel" id="detail"></div>
+  </div>
+</section>
+
+<section id="v-life" hidden>
+  <div class="panel"><h3>Diagrama del ciclo de vida</h3>
+    <svg id="dg" viewBox="0 0 680 280" role="img" aria-label="Diagrama de estados">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#7fb8ff"/></marker></defs>
+      <g stroke="#7fb8ff" stroke-width="2" fill="none" marker-end="url(#ar)">
+        <line x1="125" y1="100" x2="183" y2="100"/><line x1="295" y1="90" x2="363" y2="90"/><line x1="363" y1="112" x2="295" y2="112"/>
+        <line x1="475" y1="100" x2="543" y2="100"/><line x1="400" y1="123" x2="355" y2="207"/><line x1="305" y1="207" x2="250" y2="123"/>
+      </g>
+      <g fill="#cfe3ff" font-size="12" text-anchor="middle">
+        <text x="154" y="90">Admitir</text><text x="329" y="80">Despachar</text><text x="329" y="132">Quantum</text><text x="509" y="90">Termina</text>
+        <text x="400" y="175">Espera E/S</text><text x="255" y="175">Fin E/S</text>
+      </g>
+      <g id="nodes" font-size="13" text-anchor="middle" fill="#fff"></g>
+    </svg>
+  </div>
+  <div class="panel"><h3>Cambiar estado (se validan las transiciones)</h3>
+    <div class="bar"><select id="lp"></select><select id="lt"></select><button class="pri" id="bTr">Aplicar transición</button></div>
+    <div id="lmsg" class="msg"></div>
+    <p class="note">Permitidas: Nuevo→Listo · Listo→En ejecución · En ejecución→Listo · En ejecución→Bloqueado · Bloqueado→Listo · En ejecución→Terminado. Solo puede haber un proceso en ejecución (un solo CPU).</p>
+  </div>
+</section>
+
+<section id="v-sim" hidden>
+  <div class="panel"><div class="bar">
+    <label>Algoritmo <select id="al"><option value="fcfs">FCFS</option><option value="sjf">SJF</option><option value="rr">Round Robin</option><option value="prio">Prioridades</option></select></label>
+    <label id="ql" hidden>Quantum <input id="qt" type="number" min="1" max="20" value="3" style="width:70px"></label>
+    <label>Velocidad <input id="sp" type="range" min="1" max="10" value="5"></label>
+  </div>
+  <div class="bar"><button class="pri" id="bS">▶ Iniciar</button><button id="bP">⏸ Pausar</button><button id="bR">⏯ Reanudar</button><button id="bN">⏭ Paso</button><button class="dng" id="bX">↺ Reiniciar</button></div>
+  <p class="note" id="snote"></p></div>
+  <div class="panel"><h3>Estado de la simulación · <span id="clk">t = 0</span></h3>
+    <div class="trio"><div><h4>En ejecución</h4><div id="srun" class="chips"></div></div><div><h4>Cola de listos</h4><div id="sq" class="chips"></div></div><div><h4>Terminados</h4><div id="sd" class="chips"></div></div></div></div>
+  <div class="panel"><h3>Diagrama de Gantt</h3><div id="gantt" class="gantt"></div></div>
+  <div class="panel" id="resP" hidden><h3>Resultados</h3><div class="tw"><table id="res"></table></div><div id="sum" class="cards"></div></div>
+</section>
+
+<section id="v-edu" hidden><div id="eduC" class="cards edu"></div></section>
+</main>
+
+<dialog id="fm"><form id="f"><h3 id="ft">Proceso</h3>
+  <label>Nombre<input id="f-name" maxlength="30"></label>
+  <label>Tipo<select id="f-type"><option>Usuario</option><option>Sistema</option><option>Servicio</option><option>Segundo plano</option></select></label>
+  <label>Tiempo de llegada<input id="f-arrival" type="number" min="0"></label>
+  <label>Ráfaga de CPU<input id="f-burst" type="number" min="1" max="100"></label>
+  <label>Prioridad (1 = mayor)<input id="f-priority" type="number" min="1" max="10"></label>
+  <label>Memoria (MB)<input id="f-memory" type="number" min="1" max="8192"></label>
+  <div id="ferr" class="err"></div>
+  <div class="bar"><button class="pri" type="submit">Guardar</button><button type="button" id="fc">Cancelar</button></div>
+</form></dialog>
+<dialog id="cd"><p id="cm"></p><div class="bar"><button class="dng" id="cy">Confirmar</button><button id="cn">Cancelar</button></div></dialog>
+<div id="toast"></div>
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
